@@ -1,7 +1,7 @@
 {
   "product": "Dalnok",
-  "updated": "2026-11-23",
-  "milestone": "Recording, MIDI editing and motion (M8–M9)",
+  "updated": "2026-12-09",
+  "milestone": "Core DAW evolution: native editor compatibility and compact windows (A0)",
   "rubric": "Each feature is split into concrete steps. A verified step (backed by an automated test, the app's end-to-end self-test, or a measured benchmark) counts 1. An implemented-but-unverified step counts 0.5. Planned steps count 0. Feature % = step score ÷ steps. Overall parity weights features by priority (P0 = 3, P1 = 2, P2 = 1). A reference DAW's parity covers only the features that DAW has.",
   "references": {
     "logic": "Logic Pro",
@@ -564,9 +564,13 @@
         [
           "Live waveform while recording",
           "verified"
+        ],
+        [
+          "Stereo inputs (Inputs 1+2 …): two inputs record and monitor as one stereo take",
+          "verified"
         ]
       ],
-      "evidence": "RecordingTests: bit-exact take contents, latency placement, undo/redo, save and reopen, interrupted takes, journal recovery and monitoring on the simulated input. scripts/ci/record-crash.sh kills a real-time take at three points and verifies every recovered sample. App self-test records through the real menus. Scarlett Solo 4th Gen at 44.1 kHz: 10 s and 120 s takes via dalnok-cli record, 0 dropped frames. Latency compensation uses the device's reported figures (1,186 frames on the Solo) and has not been checked with a loopback measurement; monitoring was not checked by ear. PunchTests: a mid-block punch window records exactly its frames, count-in pre-roll starts the take at the record point (also when requested while playing), and count-in clicks stop at the record point; the self-test records with count-in and autopunch through the Transport menu. MultiInputTests: two armed tracks on inputs 1 and 3 each get exactly their input's samples, one undo removes both, and a failed multi-track take recovers one file per track (repeatably); the self-test records two armed tracks through the menus. Not yet run on the Scarlett with both inputs. InputMonitor and LatencyMeasure suites; HardwareLoopback on a Scarlett Solo 4th Gen (take lands on the exact sample); self-test real-input section (output unchanged by recording, live waveform, monitoring meter). 2026-11-22: automatic per-stream check (C API 45): LatencyAuto engine tests (1136 then 1142 on consecutive simulated streams, exact under a loud program, fallbacks); self-test (706 on the simulated loopback, menu toggle); hardware: Scarlett Solo 4th Gen loopback input 3, six takes each on a new stream measured [1136, 1142, 1136, 1142, 1136, 1142] with placement error 0 on every take."
+      "evidence": "RecordingTests: bit-exact take contents, latency placement, undo/redo, save and reopen, interrupted takes, journal recovery and monitoring on the simulated input. scripts/ci/record-crash.sh kills a real-time take at three points and verifies every recovered sample. App self-test records through the real menus. Scarlett Solo 4th Gen at 44.1 kHz: 10 s and 120 s takes via dalnok-cli record, 0 dropped frames. Latency compensation uses the device's reported figures (1,186 frames on the Solo) and has not been checked with a loopback measurement; monitoring was not checked by ear. PunchTests: a mid-block punch window records exactly its frames, count-in pre-roll starts the take at the record point (also when requested while playing), and count-in clicks stop at the record point; the self-test records with count-in and autopunch through the Transport menu. MultiInputTests: two armed tracks on inputs 1 and 3 each get exactly their input's samples, one undo removes both, and a failed multi-track take recovers one file per track (repeatably); the self-test records two armed tracks through the menus. Not yet run on the Scarlett with both inputs. InputMonitor and LatencyMeasure suites; HardwareLoopback on a Scarlett Solo 4th Gen (take lands on the exact sample); self-test real-input section (output unchanged by recording, live waveform, monitoring meter). 2026-11-22: automatic per-stream check (C API 45): LatencyAuto engine tests (1136 then 1142 on consecutive simulated streams, exact under a loud program, fallbacks); self-test (706 on the simulated loopback, menu toggle); hardware: Scarlett Solo 4th Gen loopback input 3, six takes each on a new stream measured [1136, 1142, 1136, 1142, 1136, 1142] with placement error 0 on every take. StereoInput: a track on Inputs 3+4 records one stereo file whose left and right are inputs 3 and 4 sample for sample (simulated device); format 20. Self-test: the Inspector's input menu switches to a stereo pair and back."
     },
     {
       "id": "comping",
@@ -641,9 +645,21 @@
         [
           "Multi-select and keyboard nudge",
           "verified"
+        ],
+        [
+          "Clip loop (L): a clip repeats its window when its end is dragged out; split and trim keep the loop",
+          "verified"
+        ],
+        [
+          "Clip section in the Inspector (Logic's Region Inspector): gain, transpose, fades, loop, mute",
+          "verified"
+        ],
+        [
+          "Clip tools: Join (⌘J), Normalize, Reverse, Strip Silence",
+          "verified"
         ]
       ],
-      "evidence": "UndoAndEditing and Fades tests (crossfade weights checked numerically); self-test drives real drags, fade handles, and menu items. GUI self-test verifies shift-selection, marquee selection across tracks, group nudge/drag/delete and undo; group drag is horizontal only.",
+      "evidence": "UndoAndEditing and Fades tests (crossfade weights checked numerically); self-test drives real drags, fade handles, and menu items. GUI self-test verifies shift-selection, marquee selection across tracks, group nudge/drag/delete and undo; group drag is horizontal only. ClipLoops: a looped 1,000-frame ramp extended to 3.5 passes renders the ramp repeated exactly (1e-6), unchanged after a split, after save/reopen, and a left trim moves through the loop; MIDI loops repeat their notes a beat apart; stretched audio refuses. Self-test: Clip ▸ Loop Clip, drag the end out by half, undo. Self-test: selecting a clip shows it in the Inspector; its gain slider, fade-in field, Loop and Mute boxes change the clip and four undos take them back; with no clip selected the section hides. ClipTools: Normalize reaches -0.1 dBFS (±0.01); Reverse plays sample-exact backwards and undo restores; Strip Silence keeps two parts with the kept audio unchanged; Join sounds the same as the clips (1e-5) and merges MIDI notes. Self-test: Normalize, Reverse, Join with undo.",
       "screenshot": "screenshots/arrangement.png"
     },
     {
@@ -737,15 +753,27 @@
           "verified"
         ],
         [
-          "Flex/warp markers editable in the clip",
-          "todo"
+          "Warp markers editable in the clip (double-click adds, drag moves, ⌥-click removes)",
+          "verified"
         ],
         [
           "Transient detection",
+          "verified"
+        ],
+        [
+          "Tempo detection (Clip ▸ Set Project Tempo from Clip; 60-200 BPM with first beat and confidence)",
+          "verified"
+        ],
+        [
+          "Audio follows tempo (Follow Tempo per clip: stays on its beats, time-stretched with pitch kept)",
+          "verified"
+        ],
+        [
+          "Warp modes (Beats, Tones, Complex)",
           "todo"
         ]
       ],
-      "evidence": "TimeStretch tests measure pitch (±1%) and level (±1.5 dB) on rendered output; mutation-checked. Self-test ⌥-drag."
+      "evidence": "TimeStretch tests measure pitch (±1%) and level (±1.5 dB) on rendered output; mutation-checked. Self-test ⌥-drag. 2026-11-23 (API 47): AudioQuantizeTests: transients found within 1 ms of the real attacks, none in a held tone; off-grid eighth notes (up to 30 ms) render on the grid within 0.5 ms in one warped clip, every hit once, each correlating above 0.98 with the original, no sample step above 0.05 between hits; split and save/reopen keep the timing; one undo; half strength moves hits halfway and requantizing starts from the recording. Self-test (all six looks at 48 and 44.1 kHz): double-click lane makes a MIDI clip on an empty track, MIDI clip right-edge resize, the docked editor, double-click-drag draws a two-beat note, ⌘C/⌘V/⌘D notes, Q, Play from selected notes or clip, Clip / Devices switch, plug-in ⌘C/⌘V with settings, audio Q (every hit within 1 ms of its eighth note), hover playhead. AudioFollowsTempo: at 120→60 BPM a following clip moves from beat 1 at 24,000 to 48,000, doubles its length at rate 0.5 and renders 1 kHz at 1 kHz (±3 Hz); a clip that doesn't follow keeps its time; undo. Format 18 fixture. Self-test: the Inspector's Follow Tempo box. Self-test: double-clicking an unwarped clip's sample view adds a marker (3 anchors), dragging it pins later audio there, ⌥-click removes it, undo restores. TempoDetection: drum loops at 75, 92, 104.5, 128 and 140 BPM read within 0.1 BPM with the first beat within 6 ms of the grid and confidence over 0.5; ±8 ms loose playing at 120 within 0.3 BPM; steady noise under 0.2 confidence; clips under 4 s refused; clip.tempoToProject sets 97 BPM and one undo restores. Self-test: Clip ▸ Set Project Tempo from Clip on a 110 BPM kick loop (±0.2)."
     },
     {
       "id": "flexpitch",
@@ -772,9 +800,13 @@
         [
           "Per-note pitch and formant editing",
           "todo"
+        ],
+        [
+          "Automatic pitch correction to a key and scale (Dalnok Pitch Correct: speed, amount)",
+          "verified"
         ]
       ],
-      "evidence": "transposeKeepsLength: +12 semitones measured at 880 Hz with length unchanged."
+      "evidence": "transposeKeepsLength: +12 semitones measured at 880 Hz with length unchanged. PitchCorrection: 450 Hz in, chromatic: 440 Hz out (±2); 480 Hz in C major: B4 at 493.9 Hz (±2.5); amount 0 leaves 450 Hz; detection reads the note to 0.001 semitone."
     },
     {
       "id": "spectral",
@@ -958,15 +990,19 @@
           "implemented"
         ],
         [
-          "Loudness (LUFS) and RMS",
-          "todo"
+          "Loudness (EBU R128): momentary, short-term, integrated LUFS and true peak on the master; offline for exports",
+          "verified"
         ],
         [
-          "Spectrum and correlation",
-          "todo"
+          "RMS, peak, stereo correlation and balance (Dalnok Analyzer)",
+          "verified"
+        ],
+        [
+          "Spectrum display on an analyzer's faceplate",
+          "implemented"
         ]
       ],
-      "evidence": "metersReportPostFaderPeaksAndReset; self-test checks the meters during playback.",
+      "evidence": "metersReportPostFaderPeaksAndReset; self-test checks the meters during playback. LoudnessTests (EBU Tech 3341-style signals): 1 kHz at -23 dBFS reads -23.0 LUFS (±0.1) at 44.1 and 48 kHz for M, S and I; the relative gate leaves out quiet passages (I -23.0); the absolute gate and silence; a quarter-rate sine 45° off its peaks reads 0 dBTP (+0.2/-0.4) where samples peak at -3.01. Mutation-checked (offset and interpolator). AnalyzerMeters: a 0.5 sine reads -9.03 dBFS RMS and -6.02 dBFS peak (±0.1), correlation +1 / -1 / about 0 for mono, inverted and unrelated noise (±0.01, ±0.1), balance -6.02 dB for a right side 6 dB down; audio passes bit for bit.",
       "screenshot": "screenshots/arrangement.png"
     },
     {
@@ -1102,9 +1138,13 @@
         [
           "Smooth playback on a fixed 32-frame ramp grid; live playback equals the export",
           "verified"
+        ],
+        [
+          "Mute (stepped) and send-level automation lanes (View ▸ Automate Mute / Automate Send)",
+          "verified"
         ]
       ],
-      "evidence": "AutomationTests: volume follows the fader taper between points (exact values midway and a quarter of the way), held before and after, pan automation, mute still applies, live playback in 333-frame blocks matches the offline export sample for sample, save/reopen (format 6, also at 44.1 kHz) and undo. App self-test adds, drags and deletes points through the timeline and clears a lane from the Track menu. Plug-in parameter automation and Touch/Latch writing are covered by plug-in hosting and GUI self-tests; generated-audio checks verify the live override remains active across a backward transport jump. Automation following clip moves remains open."
+      "evidence": "AutomationTests: volume follows the fader taper between points (exact values midway and a quarter of the way), held before and after, pan automation, mute still applies, live playback in 333-frame blocks matches the offline export sample for sample, save/reopen (format 6, also at 44.1 kHz) and undo. App self-test adds, drags and deletes points through the timeline and clears a lane from the Track menu. Plug-in parameter automation and Touch/Latch writing are covered by plug-in hosting and GUI self-tests; generated-audio checks verify the live override remains active across a backward transport jump. Automation following clip moves remains open. MuteAndSendAutomation: muted exactly between its two points (sample-exact silence), a send lane dropping 12 dB lowers the bus by 12 dB (±0.2), non-0/1 mute values refused, saved and reopened (format 19). Self-test: the View menu's mute and send lanes."
     },
     {
       "id": "vst3",
@@ -1195,9 +1235,21 @@
         [
           "Device panel height resizable in every theme (remembered; more rows when tall)",
           "verified"
+        ],
+        [
+          "Native built-in editor registry with stable IDs, individual preferred/minimum sizes and generic fallback",
+          "verified"
+        ],
+        [
+          "Native editor window fits usable display bounds; compact tuner controls remain accessible",
+          "verified"
+        ],
+        [
+          "Native editor polling suspends on Controls and close; view detaches on close",
+          "verified"
         ]
       ],
-      "evidence": "App self-test with the test plug-in: the panel lists its parameter, sets it, shows the plug-in's text, and filters. Works for any VST3 (Vital: 2,855 parameters). Device panel: self-test turns a knob, edits the controller (one undo step), undoes it, and checks the knob follows changes made elsewhere. Folding and the Open/Controls flow: engine test foldingIsSavedUndoableAndSilent, editorTitleBarControlsReachesDalnok, and the deviceFolding self-test in both themes. Resizing: self-test drags the top edge (taller units, clamped at the base height)."
+      "evidence": "App self-test with the test plug-in: the panel lists its parameter, sets it, shows the plug-in's text, and filters. Works for any VST3 (Vital: 2,855 parameters). Device panel: self-test turns a knob, edits the controller (one undo step), undoes it, and checks the knob follows changes made elsewhere. Folding and the Open/Controls flow: engine test foldingIsSavedUndoableAndSilent, editorTitleBarControlsReachesDalnok, and the deviceFolding self-test in both themes. Resizing: self-test drags the top edge (taller units, clamped at the base height). Core evolution A0 (2026-12-09): SelfTest+Guitar covers dynamic registration, duplicate/non-finite rejection, unknown-ID fallback, preferred/minimum sizing, usable display bounds, 900×540 tuner controls and polling shutdown on Controls/close. Final six-look × 48/44.1 kHz matrix: 12/12 PASS (12 environment skips per run), source f4d1512; host plugin parameter/preset/module undo remains incomplete. Occlusion/inactive suspension is implemented but not independently exercised with real OS input."
     },
     {
       "id": "au",
@@ -1307,7 +1359,7 @@
     },
     {
       "id": "stockfx",
-      "name": "Stock effects (EQ, compressor, reverb, delay)",
+      "name": "Stock effects (EQ, dynamics, limiter, saturation, filter, modulation, reverb, delay, utility)",
       "category": "Instruments & Effects",
       "priority": "P0",
       "refs": [
@@ -1331,15 +1383,27 @@
           "todo"
         ],
         [
-          "Reverb",
-          "todo"
+          "Reverb (Dalnok Reverb: predelay, decay, size, damping, width)",
+          "verified"
         ],
         [
-          "Delay",
-          "todo"
+          "Delay (Dalnok Delay: stereo or ping-pong, filtered feedback)",
+          "verified"
+        ],
+        [
+          "Noise gate with hold, hysteresis and sidechain key (Dalnok Gate)",
+          "verified"
+        ],
+        [
+          "Limiter (look-ahead brickwall), Saturator (soft, hard, tube), Filter (SVF LP/HP/BP/notch), Chorus, Utility (gain, width, mono, polarity, balance)",
+          "verified"
+        ],
+        [
+          "User presets for any plug-in (Save Preset… / Presets in the unit's menu)",
+          "verified"
         ]
       ],
-      "evidence": "BuiltinPluginTests: Dalnok Channel EQ renders match the Logic-derived reference designs (peak, shelf, cut) within 2e-6 to 1e-5. CompressorTests: Dalnok Compressor offline renders match an independent reference within 2e-6 (peak/RMS, hard/soft knee, auto gain, mix), the static curve and meter within 0.01 dB, attack and release reach 1-1/e in one time constant (0.01 dB), and a muted track keys it sample-accurately through the sidechain (filter and listen included); self-test drives the sidechain menu."
+      "evidence": "BuiltinPluginTests: Dalnok Channel EQ renders match the Logic-derived reference designs (peak, shelf, cut) within 2e-6 to 1e-5. CompressorTests: Dalnok Compressor offline renders match an independent reference within 2e-6 (peak/RMS, hard/soft knee, auto gain, mix), the static curve and meter within 0.01 dB, attack and release reach 1-1/e in one time constant (0.01 dB), and a muted track keys it sample-accurately through the sidechain (filter and listen included); self-test drives the sidechain menu. TimeEffectTests: Delay echo lands on the sample at its time, feedback 50 % gives -6 dB (±1 dB) per repeat, ping-pong alternates sides; Reverb's measured T60 is within 0.3 s of the setting and its sides decorrelate, Mix 0 is transparent (1e-6); Gate passes at unity (±0.1 dB), closes to silence (<1e-6) and its Range attenuates by the set dB (±0.2). MixEffects: a +6 dBFS sine through the Limiter never passes a -1 dB ceiling and holds there (±0.1 dB); quiet audio passes bit-exact and on time (latency compensated); the Saturator's 3rd harmonic is above -20 dB at 24 dB drive and mix 0 is transparent; the Filter passes 100 Hz at a 1 kHz low-pass (±0.5 dB) and cuts 10 kHz (and a high-pass cuts 100 Hz) by more than 35 dB; Chorus at mix 0 is dry, at 100 % keeps noise within 4 dB with different sides; Utility gain -6 dB (±0.05), mono, left polarity and width 0 exact. Self-test: a Dalnok Compressor setting saved as a preset and loaded back after a change."
     },
     {
       "id": "sampler",
@@ -1353,19 +1417,39 @@
       "why": "Composing needs sounds out of the box.",
       "steps": [
         [
-          "Dalnok Poly: basic polyphonic synth",
+          "Dalnok Poly: basic polyphonic synth (pitch bend, sustain pedal)",
           "verified"
         ],
         [
-          "Sampler",
-          "todo"
+          "Dalnok Synth: two oscillators, sub, resonant filter with envelope, ADSR, glide, pitch envelope, poly/mono",
+          "verified"
         ],
         [
-          "Drum instrument",
-          "todo"
+          "Sampler (Dalnok Sampler: root key, transpose, ADSR, velocity, one shot)",
+          "verified"
+        ],
+        [
+          "Drum instrument (Dalnok Drums: 16 pads on notes 36-51, level and tune per pad)",
+          "verified"
+        ],
+        [
+          "Slice to Drums (an audio clip's hits onto pads, with a MIDI clip that replays them)",
+          "verified"
+        ],
+        [
+          "Sampler loop (start, end, crossfade), low-pass, glide and mono legato (808s)",
+          "verified"
+        ],
+        [
+          "Sampler multi-sample zones (key and velocity ranges, root per zone; files mapped by the note names in their names)",
+          "verified"
+        ],
+        [
+          "Drum pad grid (16 pads with their samples: click to hear, drop to load) and pad names on the piano roll's keys",
+          "verified"
         ]
       ],
-      "evidence": "MidiTests measure pitch (440 Hz within 0.5 Hz), onset, release and velocity scaling; a mutation check confirmed the pitch test catches a 2 Hz error. Most instruments are expected to come from plugins (ADR-0009), so the stock set stays small."
+      "evidence": "MidiTests measure pitch (440 Hz within 0.5 Hz), onset, release and velocity scaling; a mutation check confirmed the pitch test catches a 2 Hz error. Most instruments are expected to come from plugins (ADR-0009), so the stock set stays small. SamplerTests: the Sampler plays a 440 Hz sample at 440 Hz on its root key and 880 Hz an octave up (±1/±2 Hz), at its level (±0.01) and releases to silence; Drums play each pad's sample from the note's exact frame, sample for sample (1e-5), an empty pad is silent, and a saved kit reopens identical. Self-test: dropping two sounds on Dalnok Drums fills pads 1 and 2 and note 36 plays. SliceToDrums: four bursts sliced at their hits onto five pads replay the clip sample for sample (1e-5) with the clip muted; one undo. Self-test: Clip ▸ Slice to Drums. DalnokSynth: a sine A4 at 440 Hz (±1) at -6 dB × 70 % sustain (±0.01), silent after its 200 ms release; a 400 Hz low-pass cuts a saw's 36th harmonic by over 30 dB; a 12-semitone pitch envelope starts high and settles at 220 Hz; mono glide passes between 220 and 440 Hz and lands on 440. SamplerShaping: a 0.1 s sample looped holds 440 Hz (±1) at its level (±0.01) for a held second and still releases; a half loop with a 20 % crossfade has no step over 0.05; a 500 Hz low-pass cuts 5 kHz by over 30 dB; mono glide 60→72 passes between and lands on 440 Hz (±1.5) with one voice's level, while poly overlaps (mutation-checked). Self-test: Dalnok Drums shows its 16 pads in every look; snapshots of the pads (with loaded sample names) and of the piano roll with pad names. SamplerZones: three files named C4/C5/C6 given out of order map to 0-66, 67-78, 79-127 with their roots, and six notes across the keys play at pitch (±0.5 %) from the right zone (level ±0.01); two layers on one note split velocities 1-63/64-127 and play by velocity (mutation-checked); unnamed files go one per key, mixed ones are skipped and named; hand-set zones save and reopen identical (1e-6). Self-test: dropping two note-named files on the Sampler maps them, the menu lists the zones, and G3/G5 play the C4/C5 samples."
     },
     {
       "id": "midi",
@@ -1412,6 +1496,14 @@
           "verified"
         ],
         [
+          "Clip editor docked at the bottom (double-click a clip; Clip / Devices switch), notes drawn by double-click-drag, note copy / paste / duplicate",
+          "verified"
+        ],
+        [
+          "Audio quantize (Q): transients warped onto the grid inside one clip; attacks untouched, the rest time-stretched",
+          "verified"
+        ],
+        [
           "Marquee selection and keyboard step entry",
           "verified"
         ],
@@ -1426,9 +1518,41 @@
         [
           "Sample-accurate MIDI input timing",
           "todo"
+        ],
+        [
+          "Notes on the same pitch and start merge (the moved note wins)",
+          "verified"
+        ],
+        [
+          "MIDI Functions: legato, fixed length, scale quantize (8 scales), humanize, set and scale velocity",
+          "verified"
+        ],
+        [
+          "Controller and pitch-bend lanes in the piano roll; controllers reach plug-in instruments (clips and live)",
+          "verified"
+        ],
+        [
+          "Recording controllers and pitch bend from a keyboard into clips; Dalnok Poly answers bend and sustain",
+          "verified"
+        ],
+        [
+          "Step input from a MIDI keyboard (chords on one step, the playhead advances by the quantize value)",
+          "verified"
+        ],
+        [
+          "Capture MIDI: what was just played becomes a clip, recording or not (Transport ▸ Capture MIDI, ⇧⌘C)",
+          "verified"
+        ],
+        [
+          "Swing and grooves: swing presets; copy a clip's groove (MIDI or audio hits) and apply it to MIDI clips",
+          "verified"
+        ],
+        [
+          "Standard MIDI File import and export (.mid: File ▸ Import MIDI File…, drag in, Clip ▸ Export MIDI Clip…)",
+          "verified"
         ]
       ],
-      "evidence": "MidiTests: recording, quantize, persistence, split rendering, and a Core MIDI virtual source driving the instrument through a real input port (TSan clean). The app self-test plays live MIDI through the running device, records a note through the menus and quantizes. Input events are stamped at the start of the audio callback that receives them, so timing is up to one buffer late. The Arturia MiniLab has not been played into a recording yet. The piano roll is driven by the GUI self-test with synthesized mouse and key events (add, drag, resize, velocity, transpose, nudge, delete, undo, select all). GUI self-test also covers marquee and keyboard step entry. GUI self-test checks group movement at pitch and time boundaries."
+      "evidence": "MidiTests: recording, quantize, persistence, split rendering, and a Core MIDI virtual source driving the instrument through a real input port (TSan clean). The app self-test plays live MIDI through the running device, records a note through the menus and quantizes. Input events are stamped at the start of the audio callback that receives them, so timing is up to one buffer late. The Arturia MiniLab has not been played into a recording yet. The piano roll is driven by the GUI self-test with synthesized mouse and key events (add, drag, resize, velocity, transpose, nudge, delete, undo, select all). GUI self-test also covers marquee and keyboard step entry. GUI self-test checks group movement at pitch and time boundaries. MidiFunctions: legato joins each note to the next start (chords share it), fixed length in beats, D minor scale quantize maps all 12 pitches to the nearest degree (ties down), humanize stays within ±10 ms and ±8 and varies, velocity set/scale clamps 1-127; self-test runs Set Velocity on one selected note and Legato on all with undo. Controllers: the test VST3 synth (CC 1 mapped to its level through IMidiMapping) follows a clip's mod wheel in-process and isolated; controllers follow tempo changes and splits; format 17 fixture round-trips. Self-test draws in the mod wheel lane (high to low) and undoes it in one step. recordsControllersAndPitchBendWithTheNotes: sustain, bend and release recorded at their blocks with the note, one undo. PolyControllers: the pedal holds a note past its end until lifted; full bend measures 493.9 Hz (±1) for A4. Step input: inputNotesAreReportedForStepInput (notes only, taken once); self-test writes a chord then a note one step apart and moves the playhead two steps (48 and 44.1 kHz). captureMidiTurnsWhatWasPlayedIntoAClip: played stopped, the phrase starts at the playhead's bar with its own timing (exact frames); played while running, notes keep their timeline place (within a block); captured once. Self-test: Transport ▸ Capture MIDI on the real audio callback. Grooves: swing extracted from a clip's late offbeats (0.1 beat, exact) and applied to straight notes at full and half strength (exact frames); offsets beyond a step refused. Self-test: Swing 8ths 62% and Copy/Apply Groove from the Quantize menu at 48 and 44.1 kHz. MidiFiles: a clip exported and imported into an empty project keeps notes (±1 frame), controllers and pitch bend, and the project takes its 90 BPM 3/4; a hand-built format-1 file with running status imports onto a chosen track at 100 BPM; hostile files are refused; fuzzed (kind 7). Self-test: export and import back with the same notes, undo."
     },
     {
       "id": "tempo",
@@ -1469,9 +1593,13 @@
         [
           "Count-in (one bar of clicks; take starts at the record point)",
           "verified"
+        ],
+        [
+          "Tempo changes keep markers, automation and the cycle on their beats (also through undo)",
+          "verified"
         ]
       ],
-      "evidence": "MidiTests (tempo validation, persistence, quantize grid) and Metronome tests (click on the exact beat sample, 1.6 kHz accent / 1 kHz beat, silent in offline renders). The self-test edits tempo and meter in the control bar, checks the bars-and-beats position display and toggles the metronome, confirming it reaches the output past the end of the session. Offline-render MIDI tests verify tempo edits, split-note continuity, undo and reopening. TempoMaps tests: notes crossing a tempo change keep their beats (exact frames), clips after it move, quantize follows the map, the metronome clicks on the exact samples and accents the new bars across tempo and meter changes, maps survive save/reopen (also at another sample rate) and damaged maps are rejected. The self-test adds, edits and removes tempo and time-signature changes through the Transport menu and control bar, and checks the ruler, LCD and control bar follow the playhead. Tempo changes are steps (no ramps); importers bring in the first tempo only."
+      "evidence": "MidiTests (tempo validation, persistence, quantize grid) and Metronome tests (click on the exact beat sample, 1.6 kHz accent / 1 kHz beat, silent in offline renders). The self-test edits tempo and meter in the control bar, checks the bars-and-beats position display and toggles the metronome, confirming it reaches the output past the end of the session. Offline-render MIDI tests verify tempo edits, split-note continuity, undo and reopening. TempoMaps tests: notes crossing a tempo change keep their beats (exact frames), clips after it move, quantize follows the map, the metronome clicks on the exact samples and accents the new bars across tempo and meter changes, maps survive save/reopen (also at another sample rate) and damaged maps are rejected. The self-test adds, edits and removes tempo and time-signature changes through the Transport menu and control bar, and checks the ruler, LCD and control bar follow the playhead. Tempo changes are steps (no ramps); importers bring in the first tempo only. TempoChangeFollowers: at 120 to 60 BPM a marker, two volume points and the cycle land on the same beats (exact frames) and undo/redo restore them."
     },
     {
       "id": "palette",
@@ -1695,9 +1823,13 @@
         [
           "Periodic recovery snapshots and manual restore after process crash",
           "verified"
+        ],
+        [
+          "Project templates (File ▸ Save as Template…, New from Template)",
+          "verified"
         ]
       ],
-      "evidence": "Persistence and TwoPhaseLoad tests; self-test save, New, and reopen. relinkBringsOfflineClipsBack; self-test relinks by searching a folder. Recovery snapshot and manual restore are covered by the app self-test; scripts/ci/recovery-smoke.sh verifies automatic timing and reload after force-stopping an isolated process. Power-loss durability and automatic recovery prompting remain unverified."
+      "evidence": "Persistence and TwoPhaseLoad tests; self-test save, New, and reopen. relinkBringsOfflineClipsBack; self-test relinks by searching a folder. Recovery snapshot and manual restore are covered by the app self-test; scripts/ci/recovery-smoke.sh verifies automatic timing and reload after force-stopping an isolated process. Power-loss durability and automatic recovery prompting remain unverified. Self-test: a template saves without touching the project's file or saved state, is listed under New from Template, and opens with the project's tracks."
     },
     {
       "id": "export",
@@ -1717,19 +1849,43 @@
           "verified"
         ],
         [
+          "16-bit TPDF dither; whole-arrangement export rings out to silence",
+          "verified"
+        ],
+        [
+          "Bounce Track in Place (freeze and flatten): pre-fader with tails, original muted, one undo",
+          "verified"
+        ],
+        [
+          "AIFF, FLAC, Apple Lossless and AAC export (format menu in the export panel)",
+          "verified"
+        ],
+        [
+          "Export sample rate (44.1-96 kHz, converted after rendering) and normalize (peak dBFS, or loudness LUFS under -1 dBTP)",
+          "verified"
+        ],
+        [
+          "MP3 export",
+          "todo"
+        ],
+        [
           "Export the cycle range",
           "verified"
         ],
         [
-          "MP3, AAC, and FLAC export",
-          "todo"
+          "Stems (one file per track, post-fader, same length)",
+          "verified"
         ],
         [
-          "Stems and render queue",
-          "todo"
+          "Render queue (File ▸ Export Queue: mixes and stems, each with its range and format)",
+          "verified"
+        ],
+        [
+          "Stems with buses (submixes) or only chosen tracks",
+          "verified"
         ]
       ],
-      "evidence": "renderToWavRoundTrips; self-test export decodes to the session length."
+      "evidence": "ExportOptions: a 48 kHz mix exported at 44.1 kHz has 44,100 frames (±2) and 1 kHz (±1 Hz); peak normalize reaches -1 dBFS (±0.005) and reports its gain; loudness normalize reaches -14 LUFS (±0.2) and holds a louder target under -1 dBTP; plain options match the ordinary export exactly; bad rates and targets are refused; the intermediate file is removed. Self-test: Export Mix at 44.1 kHz normalized. renderToWavRoundTrips; self-test export decodes to the session length. ExportDither recovers a 0.4 LSB sine at 16 bits; ExportTail renders a synth release past the last clip and keeps silent endings exact. BounceInPlace: the bounced track (fader −6 dB, pan 0.3, a delay tail past the clip) renders the same mix within 1e-5 once the source is muted; one undo. Self-test: Track ▸ Bounce Track in Place in all six looks at 48 and 44.1 kHz. ExportFormats: WAV, AIFF, FLAC and ALAC decode back sample-exact (within 1e-6) at the same length; AAC keeps the level within 0.2 dB. Self-test exports FLAC from the app. ExportStems: two stems (fader, pan, a delay) sum to the mix within 1e-5; buses and muted tracks are left out; names are sanitized. Self-test: File ▸ Export Stems. Self-test: a FLAC mix and WAV stems queued and rendered in one go. ExportStemsChoices: buses export their submix (a kick routed into a drum bus is in the bus stem), a selection exports only its track. Self-test: stems with buses."
     },
     {
       "id": "interchange",
